@@ -47,7 +47,9 @@ export default async function AdminHome() {
         </div>
         <div className={styles.panel}>
           <p className="label">office hours</p>
-          <h2>{hours ?? 0} times a week</h2>
+          <h2>
+            <a href="/admin/office-hours">{hours ?? 0} times a week →</a>
+          </h2>
           <p className={styles.note}>Room {room?.room ?? "B231B"}</p>
         </div>
       </div>

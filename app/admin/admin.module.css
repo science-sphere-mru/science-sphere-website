@@ -182,3 +182,21 @@
 @media (max-width: 520px) {
   .row2, .row3 { grid-template-columns: 1fr; }
 }
+
+/* ---------- office hours ---------- */
+.visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.slotList { margin: 6px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.slotList li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.slotList select, .slotList input { padding: 8px 10px; border: 1.5px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font-family: var(--font-body); font-size: 16px; }
+.slotList select { min-width: 140px; }
+.weekGrid { display: grid; gap: 6px; font-family: var(--font-mono); font-size: 11px; }
+.weekTimes { position: relative; margin-top: 22px; height: 320px; color: var(--soft); }
+.weekTimes span { position: absolute; left: 0; translate: 0 -50%; }
+.weekDay { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.weekDayName { height: 16px; text-transform: uppercase; color: var(--soft); }
+.weekTrack { position: relative; height: 320px; border: 1px solid var(--line); background: #fff; }
+.weekSlot { position: absolute; left: 3px; right: 3px; overflow: hidden; padding: 3px 4px; background: var(--logo-navy); color: #fff; font-size: 10px; line-height: 1.25; }
+@media (max-width: 520px) {
+  .weekTimes, .weekTrack { height: 260px; }
+  .weekSlot { font-size: 9px; padding: 2px; }
+}

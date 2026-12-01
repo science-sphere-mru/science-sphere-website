@@ -10,6 +10,7 @@ import Header from "@/components/Header";
 import PublicOnly from "@/components/PublicOnly";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { MAIN_EMAIL } from "@/lib/pitch";
+import { getOffice } from "@/lib/officeHoursData";
 
 // Each page sets its own title ("Issues"), and the template adds " · Science Sphere".
 // The share preview image is app/opengraph-image.png (every page uses it unless it has its own).
@@ -56,7 +57,9 @@ const officialSite = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // office hours for the top bar's heart (set in the dashboard, cached)
+  const office = await getOffice();
   return (
     <html lang="en">
       {/* browser extensions like Grammarly add attributes to <body>; that is not an error */}
@@ -70,7 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <PublicOnly>
-          <Header />
+          <Header office={office} />
         </PublicOnly>
         <div id="main">{children}</div>
         <PublicOnly>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { TIME_ZONE, officeStatus } from "@/lib/officeHours";
+import { type Office, TIME_ZONE, officeStatus } from "@/lib/officeHours";
 import { themeFor } from "@/lib/themes";
 import type { CSSProperties } from "react";
 import Heart from "./Heart";
@@ -17,7 +17,7 @@ const links = [
 ];
 
 /** Calgary time, ticking every second, plus whether the office is open. */
-function useReadout() {
+function useReadout(office: Office) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock only exists in the browser
@@ -33,12 +33,12 @@ function useReadout() {
     second: "2-digit",
     hourCycle: "h23",
   }).format(now);
-  return { time, open: officeStatus(now).open };
+  return { time, open: officeStatus(office, now).open };
 }
 
-export default function Header() {
+export default function Header({ office }: { office: Office }) {
   const pathname = usePathname();
-  const readout = useReadout();
+  const readout = useReadout(office);
   const [menuOpen, setMenuOpen] = useState(false);
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const theme = themeFor(pathname);

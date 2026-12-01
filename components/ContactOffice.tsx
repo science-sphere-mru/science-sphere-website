@@ -3,27 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 import Heart from "@/components/Heart";
 import {
-  OFFICE_ROOM,
+  DAY_NAMES,
+  type Office,
+  type Slot,
   TIME_ZONE,
   UTC_OFFSET_HOURS,
-  dayHours,
   formatTime,
+  isPaused,
   nowInCalgary,
   officeStatus,
+  timetableRange,
+  weekColumns,
 } from "@/lib/officeHours";
 import styles from "@/app/contact/contact.module.css";
 
-type Slot = (typeof dayHours)[number];
-
-const FIRST = 9 * 60; // the timetable runs 9am
-const LAST = 17 * 60; // to 5pm
-const hours = Array.from(
-  { length: (LAST - FIRST) / 60 + 1 },
-  (_, i) => FIRST + i * 60,
-);
-const pct = (m: number) => `${((m - FIRST) / (LAST - FIRST)) * 100}%`;
 const short = (s: Slot) =>
-  `${s.name.slice(0, 3).toUpperCase()} ${formatTime(s.start)}–${formatTime(s.end)}`;
+  `${DAY_NAMES[s.day].slice(0, 3).toUpperCase()} ${formatTime(s.start)}–${formatTime(s.end)}`;
+const same = (a: Slot | null, b: Slot) => !!a && a.day === b.day && a.start === b.start && a.end === b.end;
 
 /** The ticking clock; null until the page is in the browser. */
 export function useNow() {
@@ -38,9 +34,9 @@ export function useNow() {
 }
 
 /** The small status light under the title: the heart, beating while someone's in. */
-export function OfficeLight() {
+export function OfficeLight({ office }: { office: Office }) {
   const now = useNow();
-  const status = now ? officeStatus(now) : null;
+  const status = now ? officeStatus(office, now) : null;
   return (
     <span
       className={`${styles.light} ${status?.open ? styles.lightOpen : ""}`}
@@ -49,14 +45,14 @@ export function OfficeLight() {
       <Heart size={30} beating={!!status?.open} />
       {status ? status.text : "Checking the office..."}
       {status?.open && (
-        <span className={styles.lightRoom}>in {OFFICE_ROOM}</span>
+        <span className={styles.lightRoom}>in {office.room}</span>
       )}
     </span>
   );
 }
 
 /** A calendar file for the next time this slot comes round, in Calgary time. */
-function visitFile(slot: Slot, now: Date) {
+function visitFile(slot: Slot, now: Date, room: string) {
   const { day, minutes } = nowInCalgary(now);
   let ahead = (slot.day - day + 7) % 7;
   if (ahead === 0 && minutes >= slot.end) ahead = 7;
@@ -83,12 +79,12 @@ function visitFile(slot: Slot, now: Date) {
     "VERSION:2.0",
     "PRODID:-//Science Sphere//Office hours//EN",
     "BEGIN:VEVENT",
-    `UID:${d}-${slot.day}@science-sphere`,
+    `UID:${d}-${slot.day}-${slot.start}@science-sphere`,
     `DTSTAMP:${stamp}`,
     `DTSTART:${utc(slot.start)}`,
     `DTEND:${utc(slot.end)}`,
     "SUMMARY:Science Sphere office hours",
-    `LOCATION:${OFFICE_ROOM}\\, Mount Royal University`,
+    `LOCATION:${room}\\, Mount Royal University`,
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\r\n");
@@ -100,9 +96,15 @@ function visitFile(slot: Slot, now: Date) {
  * Tapping a block picks it in the terminal, which can then save it to your
  * calendar.
  */
-export default function ContactOffice() {
+export default function ContactOffice({ office }: { office: Office }) {
   const now = useNow();
-  const status = now ? officeStatus(now) : null;
+  const status = now ? officeStatus(office, now) : null;
+  const paused = now ? isPaused(office, now) : false;
+  const columns = weekColumns(office);
+  const dayCount = columns.length;
+  const { first: FIRST, last: LAST } = timetableRange(office);
+  const hours = Array.from({ length: (LAST - FIRST) / 60 + 1 }, (_, i) => FIRST + i * 60);
+  const pct = (m: number) => `${((m - FIRST) / (LAST - FIRST)) * 100}%`;
   const cal = now ? nowInCalgary(now) : null;
   const wrapRef = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(0); // how many days have sprung in
@@ -112,7 +114,7 @@ export default function ContactOffice() {
     const wrap = wrapRef.current!;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- no motion: show everything at once
-      setShown(dayHours.length);
+      setShown(dayCount);
       return;
     }
     let raf = 0;
@@ -127,7 +129,7 @@ export default function ContactOffice() {
       // scroll; the last lands at about 70%, leaving a short hold to tap one
       const arrived = r.top < window.innerHeight * 0.35;
       setShown(
-        arrived ? Math.min(dayHours.length, 1 + Math.floor(p / 0.16)) : 0,
+        arrived ? Math.min(dayCount, 1 + Math.floor(p / 0.16)) : 0,
       );
     };
     const onScroll = () => {
@@ -141,7 +143,7 @@ export default function ContactOffice() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, []);
+  }, [dayCount]);
 
   const time = now
     ? new Intl.DateTimeFormat("en-CA", {
@@ -154,22 +156,22 @@ export default function ContactOffice() {
     : "--:--:--";
 
   const rows: [string, string, string?][] = [
-    ["ROOM", OFFICE_ROOM],
+    ["ROOM", office.room],
     ["LOCAL TIME", `${time} CGY`],
     [
       "STATUS",
-      status ? (status.open ? "OPEN" : "CLOSED") : "...",
+      status ? (status.open ? "OPEN" : paused ? "PAUSED" : "CLOSED") : "...",
       status?.open ? styles.readOpen : styles.readClosed,
     ],
-    ["DAYS LOADED", `${shown}/${dayHours.length}`],
+    ["DAYS LOADED", `${shown}/${columns.length}`],
   ];
 
   const save = () => {
     if (!picked || !now) return;
-    const blob = new Blob([visitFile(picked, now)], { type: "text/calendar" });
+    const blob = new Blob([visitFile(picked, now, office.room)], { type: "text/calendar" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `science-sphere-${picked.name.toLowerCase()}.ics`;
+    a.download = `science-sphere-${DAY_NAMES[picked.day].toLowerCase()}.ics`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -212,7 +214,7 @@ export default function ContactOffice() {
                   </span>
                 ) : (
                   <span className={styles.readHint}>
-                    {shown < dayHours.length
+                    {shown < columns.length
                       ? "loading timetable"
                       : "tap a block to plan a visit"}
                     <span className={styles.cursorBlink} aria-hidden="true" />
@@ -220,7 +222,7 @@ export default function ContactOffice() {
                 )}
               </p>
             </div>
-            <OfficeLight />
+            <OfficeLight office={office} />
           </div>
 
           <div className={styles.week} aria-label="Office hours this week">
@@ -231,7 +233,7 @@ export default function ContactOffice() {
                 </span>
               ))}
             </div>
-            {dayHours.map((d, i) => {
+            {columns.map((d, i) => {
               const today = cal?.day === d.day;
               const on = i < shown;
               return (
@@ -253,21 +255,24 @@ export default function ContactOffice() {
                         style={{ top: pct(h) }}
                       />
                     ))}
-                    <button
-                      type="button"
-                      className={`${styles.slot} ${picked === d ? styles.slotPicked : ""}`}
-                      style={{
-                        top: pct(d.start),
-                        height: `calc(${pct(d.end)} - ${pct(d.start)})`,
-                      }}
-                      onClick={() => setPicked(picked === d ? null : d)}
-                      tabIndex={on ? 0 : -1}
-                      aria-label={`${d.name}, ${formatTime(d.start)} to ${formatTime(d.end)}. Plan a visit`}
-                    >
-                      {formatTime(d.start)}
-                      <br />
-                      {formatTime(d.end)}
-                    </button>
+                    {d.slots.map((slot) => (
+                      <button
+                        key={`${slot.start}-${slot.end}`}
+                        type="button"
+                        className={`${styles.slot} ${same(picked, slot) ? styles.slotPicked : ""}`}
+                        style={{
+                          top: pct(slot.start),
+                          height: `calc(${pct(slot.end)} - ${pct(slot.start)})`,
+                        }}
+                        onClick={() => setPicked(same(picked, slot) ? null : slot)}
+                        tabIndex={on ? 0 : -1}
+                        aria-label={`${d.name}, ${formatTime(slot.start)} to ${formatTime(slot.end)}. Plan a visit`}
+                      >
+                        {formatTime(slot.start)}
+                        <br />
+                        {formatTime(slot.end)}
+                      </button>
+                    ))}
                     {today &&
                       cal &&
                       cal.minutes > FIRST &&

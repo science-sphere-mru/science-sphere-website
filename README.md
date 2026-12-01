@@ -33,5 +33,7 @@ When there are new changes: stop it with <kbd>Ctrl</kbd> + <kbd>C</kbd>, then `g
 - `/team` the poster-style team page; `/team/ids` the flipping ID cards
 - `lib/pitch.ts` story types, subjects and which editor gets them, formats. For now, Send opens the person's email app with the pitch filled in, addressed to the magazine inbox (`lib/pitchMailto.ts`)
 - `lib/cpu.ts` the CPU cursor's traces
-- `lib/officeHours.ts` office hours (the header's beating heart reads these)
+- `lib/officeHours.ts` how office hours work (open now, the timetable, the pause); the hours themselves are set in the dashboard
+- `/admin` the dashboard (sign in with an emailed code); `supabase/migrations/` the database setup, run in order in Supabase's SQL Editor
+- `app/api/keep-alive` + `vercel.json`: a daily check-in so Supabase never pauses the database for being idle
 - `public/brand/` the logo, `public/graphics/crow/` the mascot frames
