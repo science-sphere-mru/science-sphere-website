@@ -29,9 +29,14 @@ async function sendCode(form: FormData): Promise<SignInState> {
 
   const started = Date.now();
   // What went wrong is written to the site's logs (Vercel → Logs), never shown on the page.
-  const { data: listed, error: listError } = await secret.from("admins").select("email").eq("email", email).maybeSingle();
+  // owners, and editors whose email is on their Team card, can sign in
+  const [{ data: owner, error: listError }, { data: editor }] = await Promise.all([
+    secret.from("admins").select("email").eq("email", email).maybeSingle(),
+    secret.from("team_members").select("id").eq("email", email).maybeSingle(),
+  ]);
+  const listed = owner ?? editor;
   if (listError) console.error("sign-in: could not read the owners list (check SUPABASE_SECRET_KEY):", listError.code, listError.message);
-  else if (!listed) console.info("sign-in: an email that isn't on the owners list asked for a code");
+  else if (!listed) console.info("sign-in: an email that isn't on the owners list or a Team card asked for a code");
   if (listed) {
     // make sure they have a sign-in account (no password); "already exists" is fine
     const { error: createError } = await secret.auth.admin.createUser({ email, email_confirm: true });
@@ -70,14 +75,17 @@ async function verifyCode(form: FormData): Promise<SignInState> {
     return { step: "code", email, message: "That code didn't work. Check it, or ask for a new one.", error: true };
   }
 
-  // signed in: but only owners get past this point
-  const { data: listed } = await supabase.from("admins").select("email").eq("email", email).maybeSingle();
-  if (!listed) {
+  // signed in: owners go to the dashboard, editors to their own card, anyone else back out
+  const [{ data: owner }, { data: editor }] = await Promise.all([
+    supabase.from("admins").select("email").eq("email", email).maybeSingle(),
+    supabase.from("team_members").select("id").eq("email", email).maybeSingle(),
+  ]);
+  if (!owner && !editor) {
     await supabase.auth.signOut();
     return { step: "email", email: "", message: "That code didn't work. Check it, or ask for a new one.", error: true };
   }
   await secret.from("sign_in_attempts").delete().eq("email", email);
-  redirect("/admin");
+  redirect(owner ? "/admin" : "/admin/my-card");
 }
 
 /** The sign-in form: which step it's on comes with the form. */

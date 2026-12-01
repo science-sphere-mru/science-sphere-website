@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/site";
 import TeamReveal from "@/components/TeamReveal";
-import { team } from "@/lib/team";
+import { getTeam } from "@/lib/teamData";
 import styles from "./team.module.css";
 
 export const metadata: Metadata = pageMeta({
@@ -10,7 +10,9 @@ export const metadata: Metadata = pageMeta({
   path: "/team",
 });
 
-export default function TeamPage() {
+export default async function TeamPage() {
+  // the cards set in the dashboard (cached; refreshed when a card is saved)
+  const team = await getTeam();
   return (
     <main className={styles.page}>
       <header className={styles.head}>

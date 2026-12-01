@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/site";
 import Link from "next/link";
 import IdCard from "@/components/IdCard";
-import { team } from "@/lib/team";
+import { getTeam } from "@/lib/teamData";
 import styles from "./ids.module.css";
 
 export const metadata: Metadata = pageMeta({
@@ -11,7 +11,8 @@ export const metadata: Metadata = pageMeta({
   path: "/team/ids",
 });
 
-export default function IdsPage() {
+export default async function IdsPage() {
+  const team = await getTeam();
   return (
     <main className={styles.page}>
       <div className={styles.top}>

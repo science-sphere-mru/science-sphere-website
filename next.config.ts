@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // don't announce which framework the site runs on
   poweredByHeader: false,
+  // a Team photo upload sends two small images at once (colour and black and white)
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

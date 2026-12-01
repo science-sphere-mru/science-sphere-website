@@ -29,7 +29,8 @@ When there are new changes: stop it with <kbd>Ctrl</kbd> + <kbd>C</kbd>, then `g
 - `/issues` is the archive: files fan out as you scroll, hover pulls one out, click opens it in the reader below (with zoom and full screen)
 - `/issues/3` still opens Issue 3 on its own page, e.g. for links like `/issues/3?page=16`
 - `lib/themes.ts` the top bar's colours on each page
-- `lib/team.ts` the editors: role, expertise, degree, bio, fun fact, ID numbers (bios and degrees are placeholders)
+- Team cards are edited in the dashboard (Team for owners; My card for each editor); `lib/team.ts` is only the fallback if Supabase can't be reached
+- `app/admin/team-editor/PhotoTool.tsx` the photo tool: background removed in the browser (MediaPipe), eyes lined up with the other photos, black and white made for the ID card
 - `/team` the poster-style team page; `/team/ids` the flipping ID cards
 - `lib/pitch.ts` story types, subjects and which editor gets them, formats. For now, Send opens the person's email app with the pitch filled in, addressed to the magazine inbox (`lib/pitchMailto.ts`)
 - `lib/cpu.ts` the CPU cursor's traces

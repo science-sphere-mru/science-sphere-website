@@ -8,6 +8,7 @@ import styles from "../admin.module.css";
 const sections: { href: string; label: string; ready: boolean }[] = [
   { href: "/admin", label: "Home", ready: true },
   { href: "/admin/landing-card", label: "Landing card", ready: true },
+  { href: "/admin/team", label: "Team", ready: true },
   { href: "/admin/issues", label: "Issues", ready: false },
   { href: "/admin/office-hours", label: "Office hours", ready: true },
   { href: "/admin/people", label: "People", ready: true },
@@ -19,7 +20,7 @@ export default function SideNav() {
     <nav className={styles.side} aria-label="Dashboard">
       {sections.map((s) =>
         s.ready ? (
-          <Link key={s.href} href={s.href} aria-current={pathname === s.href ? "page" : undefined}>
+          <Link key={s.href} href={s.href} aria-current={pathname === s.href || (s.href !== "/admin" && pathname.startsWith(`${s.href}/`)) ? "page" : undefined}>
             {s.label}
           </Link>
         ) : (

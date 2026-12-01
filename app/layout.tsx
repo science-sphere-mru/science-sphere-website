@@ -8,6 +8,7 @@ import "./globals.css";
 import CpuCursor from "@/components/CpuCursor";
 import Header from "@/components/Header";
 import PublicOnly from "@/components/PublicOnly";
+import { Suspense } from "react";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { MAIN_EMAIL } from "@/lib/pitch";
 import { getOffice } from "@/lib/officeHoursData";
@@ -72,13 +73,18 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="skip">
           Skip to content
         </a>
-        <PublicOnly>
-          <Header office={office} />
-        </PublicOnly>
+        {/* in a boundary: on pages whose address isn't known ahead of time, the bar waits for it */}
+        <Suspense fallback={null}>
+          <PublicOnly>
+            <Header office={office} />
+          </PublicOnly>
+        </Suspense>
         <div id="main">{children}</div>
-        <PublicOnly>
-          <CpuCursor />
-        </PublicOnly>
+        <Suspense fallback={null}>
+          <PublicOnly>
+            <CpuCursor />
+          </PublicOnly>
+        </Suspense>
         {/* Vercel Web Analytics: page views, no cookies */}
         <Analytics />
       </body>

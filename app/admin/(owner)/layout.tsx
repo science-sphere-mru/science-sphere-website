@@ -32,7 +32,9 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
         </Suspense>
       </div>
       <div className={styles.shell}>
-        <SideNav />
+        <Suspense fallback={<nav className={styles.side} />}>
+          <SideNav />
+        </Suspense>
         <main className={styles.main}>
           <Suspense fallback={<p className="label">loading…</p>}>{children}</Suspense>
         </main>
