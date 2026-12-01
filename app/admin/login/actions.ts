@@ -28,13 +28,20 @@ async function sendCode(form: FormData): Promise<SignInState> {
   if (!supabaseReady || !secret) return { step: "email", email, message: NOT_READY, error: true };
 
   const started = Date.now();
-  const { data: listed } = await secret.from("admins").select("email").eq("email", email).maybeSingle();
+  // What went wrong is written to the site's logs (Vercel → Logs), never shown on the page.
+  const { data: listed, error: listError } = await secret.from("admins").select("email").eq("email", email).maybeSingle();
+  if (listError) console.error("sign-in: could not read the owners list (check SUPABASE_SECRET_KEY):", listError.code, listError.message);
+  else if (!listed) console.info("sign-in: an email that isn't on the owners list asked for a code");
   if (listed) {
     // make sure they have a sign-in account (no password); "already exists" is fine
-    await secret.auth.admin.createUser({ email, email_confirm: true });
+    const { error: createError } = await secret.auth.admin.createUser({ email, email_confirm: true });
+    if (createError && createError.code !== "email_exists") {
+      console.error("sign-in: could not create the sign-in account:", createError.status, createError.code, createError.message);
+    }
     const supabase = await supabaseForRequest();
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-    if (error) console.error("sign-in: could not send a code:", error.status, error.code);
+    if (error) console.error("sign-in: Supabase could not send the code:", error.status, error.code, error.message);
+    else console.info("sign-in: Supabase accepted the request and is sending the code");
   }
   // even out the timing, so a listed email doesn't answer noticeably slower
   await pause(Math.max(0, 1200 - (Date.now() - started)) + Math.random() * 300);
