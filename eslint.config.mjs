@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // the honeypot-setup skill for Claude Code (instructions and helper scripts, not part of the site)
+    ".claude/**",
   ]),
 ]);
 
