@@ -160,7 +160,9 @@ export default function Landing({ issues, cards, at }: { issues: Issue[]; cards:
         if (owner?.dataset.card) changed.add(owner.dataset.card);
       }
     });
-    for (const el of cards.values()) watch.observe(el, { subtree: true, childList: true, characterData: true });
+    for (const el of cards.values()) {
+      watch.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+    }
     let fontsReady = false;
     void document.fonts.ready.then(() => (fontsReady = true));
     const buildDots = () => {
@@ -527,7 +529,7 @@ export default function Landing({ issues, cards, at }: { issues: Issue[]; cards:
 
         <section
           data-card="pitch"
-          className={styles.card}
+          className={`${styles.card} ${card.countdown && card.startsAt ? styles.cardCompact : ""}`}
           aria-label={card.title}
         >
           <CardContent card={card} now={now} />

@@ -274,6 +274,31 @@
   letter-spacing: 0.06em;
 }
 
+/* a card with a countdown has more in it, so everything sits a little smaller and closer */
+.cardCompact {
+  min-height: 0;
+  padding: clamp(20px, 3vw, 40px);
+}
+.cardCompact h2 {
+  margin-bottom: clamp(14px, 2vh, 24px);
+  font-size: clamp(30px, 4.4vw, 58px);
+}
+.cardCompact dl {
+  gap: 6px 16px;
+  margin-bottom: clamp(14px, 2.5vh, 24px);
+  font-size: clamp(16px, 1.6vw, 21px);
+}
+.cardCompact .cardBlurb {
+  margin-bottom: clamp(12px, 2vh, 20px);
+  font-size: clamp(15px, 1.4vw, 18px);
+}
+.cardCompact .countdown {
+  margin-bottom: clamp(14px, 2.5vh, 24px);
+}
+.cardCompact .countdown b {
+  font-size: clamp(30px, 4.4vw, 52px);
+}
+
 /* the same card, standing still, for the dashboard's preview */
 .cardPreview {
   position: relative;
@@ -285,7 +310,8 @@
   visibility: visible;
   padding: clamp(20px, 3vw, 32px);
 }
-.cardPreview h2 {
+.cardPreview h2,
+.cardPreview.cardCompact h2 {
   font-size: clamp(28px, 3.4vw, 44px);
 }
 .cardPreview dl {

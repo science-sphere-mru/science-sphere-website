@@ -265,7 +265,7 @@ export default function CardEditor({ cards, loadedAt }: { cards: LandingCard[]; 
         <div className={styles.sticky}>
           <p className={`label ${styles.previewLabel}`}>preview (on the site it&apos;s drawn in particles)</p>
           <div className={styles.sky}>
-            <section className={`${landing.card} ${landing.cardPreview}`} aria-label="Preview">
+            <section className={`${landing.card} ${landing.cardPreview} ${preview.countdown ? landing.cardCompact : ""}`} aria-label="Preview">
               <CardContent card={preview} now={now} />
             </section>
           </div>
