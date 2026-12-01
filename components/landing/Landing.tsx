@@ -60,17 +60,19 @@ const CAMERA_TOUCH: [number, number][] = [
 // When each card shows: [fade in from, fully in, start fading, gone]
 const CARDS = {
   title: [-1, 0, 0.05, 0.09],
-  issues: [0.24, 0.27, 0.34, 0.38],
-  pitch: [0.76, 0.8, 1.1, 1.2],
+  // the landing card (event, pitch meeting, announcement or Pitch a story) first, in the night sky
+  pitch: [0.24, 0.27, 0.34, 0.38],
+  // the issues last, in the sea
+  issues: [0.76, 0.8, 1.1, 1.2],
 } as const;
-const CARDS_TOUCH = { ...CARDS, pitch: [0.7, 0.74, 1.1, 1.2] } as const;
+const CARDS_TOUCH = { ...CARDS, issues: [0.7, 0.74, 1.1, 1.2] } as const;
 
 // Pauses: at each card, once it has formed, the story holds still for a stretch
 // of scrolling (len, in the same units as the timeline above) so it's hard to
 // scroll straight past. The page is made taller by the same amount (see the CSS).
 const DWELL: { at: number; len: number }[] = [
-  { at: 0.31, len: 0.12 }, // the issues, formed
-  { at: 0.84, len: 0.1 }, // the pitch meeting, formed
+  { at: 0.31, len: 0.12 }, // the landing card, formed
+  { at: 0.84, len: 0.1 }, // the issues, formed
 ];
 const DWELL_TOUCH: { at: number; len: number }[] = [
   { at: 0.31, len: 0.12 },
@@ -106,9 +108,10 @@ function cameraAt(p: number, path: [number, number][]) {
 
 /**
  * The landing page: the journey. It opens on the sphere, which shrinks away
- * into a star in the night sky, where the issues are. Scroll on down through a
- * long evening sky and its clouds, past painted mountains, and into the sea
- * with the fish, where this month's pitch meeting is.
+ * into a star in the night sky, where the landing card is (an event, the pitch
+ * meeting, an announcement, or Pitch a story). Scroll on down through a long
+ * evening sky and its clouds, past painted mountains, and into the sea with
+ * the fish, where the newest issues are.
  */
 export default function Landing({ issues, cards, at }: { issues: Issue[]; cards: LandingCard[]; at: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -142,7 +145,7 @@ export default function Landing({ issues, cards, at }: { issues: Issue[]; cards:
     const camera = touch ? CAMERA_TOUCH : CAMERA;
     const cardTimes = touch ? CARDS_TOUCH : CARDS;
     const dwell = touch ? DWELL_TOUCH : DWELL;
-    // the issues and pitch meeting cards, drawn as dots (see lib/scenes/particleCard.ts)
+    // the landing card and the issues card, drawn as dots (see lib/scenes/particleCard.ts)
     const stage = canvasRef.current!.parentElement!;
     const dotCards = new Map<string, ParticleCard>([
       ["issues", createParticleCard()],
