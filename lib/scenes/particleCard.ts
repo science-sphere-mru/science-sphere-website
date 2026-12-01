@@ -110,7 +110,8 @@ export function createParticleCard(colour = "238,242,255"): ParticleCard {
       }
     }
     const data = g.getImageData(0, 0, W, H).data;
-    // one dot per little cell that has enough ink in it, so thin strokes aren't lost between samples
+    // one dot per little cell that has enough ink in it; the bar is low (35 of 255) so thin
+    // strokes (the curve of a 9, the cross of a t) aren't lost between samples
     for (let y = 0; y < H; y += step) {
       for (let x = 0; x < W; x += step) {
         let ink = 0;
@@ -121,7 +122,8 @@ export function createParticleCard(colour = "238,242,255"): ParticleCard {
             n++;
           }
         }
-        if (n && ink / n > 70) add(box.left - stage.left + x - 2, box.top - stage.top + y - 2, dim, step * 0.82);
+        // each dot fills its whole cell, so letters read as solid shapes rather than gappy ones
+        if (n && ink / n > 35) add(box.left - stage.left + x - 2, box.top - stage.top + y - 2, dim, step);
       }
     }
   }
@@ -160,7 +162,7 @@ export function createParticleCard(colour = "238,242,255"): ParticleCard {
       rand = 7;
       const b = el.getBoundingClientRect();
       panel = { x: b.left - stage.left, y: b.top - stage.top, w: b.width, h: b.height };
-      const fine = (px: number) => Math.max(1.25, Math.min(3, px / 10)) * scale;
+      const fine = (px: number) => Math.max(1.25, Math.min(2.6, px / 10)) * scale;
       size = 1.5 * Math.min(1.3, scale);
       // the card's border: two lines, a few pixels apart
       sampleOutline(el, stage, 3 * scale, true);
@@ -229,7 +231,8 @@ export function createParticleCard(colour = "238,242,255"): ParticleCard {
         ctx.restore();
       }
       for (const dim of [false, true]) {
-        ctx.fillStyle = `rgba(${colour},${alpha * (dim ? 0.62 : 1)})`;
+        // labels a little fainter than the rest, but still easy to read
+        ctx.fillStyle = `rgba(${colour},${alpha * (dim ? 0.85 : 1)})`;
         ctx.beginPath();
         for (const d of dots) if (d.dim === dim) ctx.rect(d.x, d.y, d.s, d.s);
         ctx.fill();

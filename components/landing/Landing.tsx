@@ -166,12 +166,13 @@ export default function Landing({ issues, cards, at }: { issues: Issue[]; cards:
     let fontsReady = false;
     void document.fonts.ready.then(() => (fontsReady = true));
     const buildDots = () => {
+      // dot mode first: it spaces out the small words, and the dots must be read from that layout
+      wrap.classList.add(styles.dotMode);
       const box = stage.getBoundingClientRect();
       for (const [key, pc] of dotCards) {
         const el = cards.get(key);
         if (el) pc.build(el, box, 1);
       }
-      wrap.classList.add(styles.dotMode);
       dotsBuiltFor = `${Math.round(box.width)}x${Math.round(box.height)}`;
     };
     // the pointer anywhere over the stage (the cards sit on top of the canvas)

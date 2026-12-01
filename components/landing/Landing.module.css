@@ -162,6 +162,14 @@
   background: transparent !important;
 }
 
+/* small words drawn in dots need a little air between letters, or they run together */
+.dotMode .card dt,
+.dotMode .card dd,
+.dotMode .card .cardBlurb {
+  letter-spacing: 0.07em;
+  word-spacing: 0.2em;
+}
+
 .dotMode .card a:focus-visible {
   outline: 2px solid #eef2ff;
   outline-offset: 4px;
