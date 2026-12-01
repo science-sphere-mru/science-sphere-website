@@ -7,7 +7,7 @@ import { supabaseForRequest } from "@/lib/supabase/server";
 
 export type SignInState = { step: "email" | "code"; email: string; message: string; error: boolean };
 
-const SENT = "If that email is on the team list, a 6-digit code is on its way. It can take a minute, and check your junk folder.";
+const SENT = "If that email is on the team list, a sign-in code is on its way. It can take a minute, and check your junk folder.";
 const NOT_READY = "The dashboard isn't connected yet.";
 const MAX_WRONG = 5;
 const WINDOW_MINUTES = 15;
@@ -55,7 +55,7 @@ async function verifyCode(form: FormData): Promise<SignInState> {
   const secret = supabaseSecret();
   if (!supabaseReady || !secret) return { step: "email", email, message: NOT_READY, error: true };
   if (!looksLikeEmail(email)) return { step: "email", email: "", message: "Start again with your email.", error: true };
-  if (!/^\d{6,10}$/.test(code)) return { step: "code", email, message: "The code is the 6 numbers in the email.", error: true };
+  if (!/^\d{6,10}$/.test(code)) return { step: "code", email, message: "The code is the numbers in the email.", error: true };
 
   const since = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString();
   const { count } = await secret.from("sign_in_attempts").select("id", { count: "exact", head: true }).eq("email", email).gte("at", since);

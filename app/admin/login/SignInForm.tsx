@@ -14,7 +14,7 @@ export default function SignInForm() {
       <form action={act}>
         <input type="hidden" name="step" value="email" />
         <p className={styles.note}>
-          Enter your email. If it&apos;s on the team list, we&apos;ll email you a 6-digit code. There&apos;s no password.
+          Enter your email. If it&apos;s on the team list, we&apos;ll email you a sign-in code. There&apos;s no password.
         </p>
         <label className={styles.field}>
           Email
@@ -40,7 +40,7 @@ export default function SignInForm() {
         {state.message}
       </p>
       <label className={styles.field}>
-        6-digit code
+        Code from the email
         <input
           key={state.message}
           name="code"
