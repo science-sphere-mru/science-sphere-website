@@ -7,6 +7,7 @@ import "@fontsource/pixelify-sans/600.css";
 import "./globals.css";
 import CpuCursor from "@/components/CpuCursor";
 import Header from "@/components/Header";
+import PublicOnly from "@/components/PublicOnly";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { MAIN_EMAIL } from "@/lib/pitch";
 
@@ -68,9 +69,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="skip">
           Skip to content
         </a>
-        <Header />
+        <PublicOnly>
+          <Header />
+        </PublicOnly>
         <div id="main">{children}</div>
-        <CpuCursor />
+        <PublicOnly>
+          <CpuCursor />
+        </PublicOnly>
         {/* Vercel Web Analytics: page views, no cookies */}
         <Analytics />
       </body>
