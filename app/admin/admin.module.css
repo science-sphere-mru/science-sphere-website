@@ -271,3 +271,13 @@
   .teamRowPreview img { width: 100px; }
 }
 .field .linkButton { font-family: var(--font-body); font-size: 14px; letter-spacing: 0; text-transform: none; }
+
+/* ---------- change log ---------- */
+.changeList { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.changeList li { display: grid; grid-template-columns: 130px 1fr auto; gap: 14px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.changeList time { font-family: var(--font-mono); font-size: 12px; color: var(--soft); }
+.changeResult { display: block; margin-top: 4px; font-size: 13px; }
+@media (max-width: 620px) {
+  .changeList li { grid-template-columns: 1fr auto; }
+  .changeList time { grid-column: 1 / -1; }
+}

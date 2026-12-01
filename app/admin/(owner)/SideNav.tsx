@@ -12,6 +12,7 @@ const sections: { href: string; label: string; ready: boolean }[] = [
   { href: "/admin/issues", label: "Issues", ready: false },
   { href: "/admin/office-hours", label: "Office hours", ready: true },
   { href: "/admin/people", label: "People", ready: true },
+  { href: "/admin/changes", label: "Change log", ready: true },
 ];
 
 export default function SideNav() {

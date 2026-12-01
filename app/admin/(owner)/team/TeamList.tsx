@@ -45,7 +45,7 @@ export default function TeamList({ rows }: { rows: TeamRow[] }) {
                 className={styles.linkButton}
                 disabled={busy}
                 onClick={() => {
-                  if (confirm(`Remove ${r.name}'s card for good, with their photos?`)) start(() => removeMember(r.id));
+                  if (confirm(`Remove ${r.name}'s card from the Team page? (You can bring it back with Undo in the Change log.)`)) start(() => removeMember(r.id));
                 }}
               >
                 Remove

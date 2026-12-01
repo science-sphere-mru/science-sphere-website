@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { type LogRow, groupChanges } from "@/lib/admin/changes";
 import { requireOwner } from "@/lib/admin/session";
 import { supabaseForRequest } from "@/lib/supabase/server";
 import styles from "../admin.module.css";
@@ -8,22 +9,16 @@ export const metadata: Metadata = { title: "Home" };
 const when = (iso: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Etc/GMT+6", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
-const tableNames: Record<string, string> = {
-  admins: "the people list",
-  landing_cards: "the landing card",
-  office_hours: "office hours",
-  office_settings: "the office",
-};
-
 export default async function AdminHome() {
   const owner = await requireOwner();
   const supabase = await supabaseForRequest();
   const [{ count: hours }, { data: room }, { data: log }] = await Promise.all([
     supabase.from("office_hours").select("id", { count: "exact", head: true }),
     supabase.from("office_settings").select("room").maybeSingle(),
-    supabase.from("change_log").select("id, at, who, table_name, action").order("id", { ascending: false }).limit(8),
+    supabase.from("change_log").select("id, at, who, table_name, action, row_id, before, after").order("id", { ascending: false }).limit(60),
   ]);
 
+  const changes = groupChanges((log ?? []) as LogRow[]).slice(0, 6);
   return (
     <>
       <div className={styles.head}>
@@ -54,14 +49,15 @@ export default async function AdminHome() {
         </div>
       </div>
       <div className={styles.panel} style={{ marginTop: 20 }}>
-        <p className="label">recent changes</p>
-        {log && log.length > 0 ? (
+        <p className="label">
+          recent changes {"//"} <a href="/admin/changes">see all, and undo →</a>
+        </p>
+        {changes.length > 0 ? (
           <ul className={styles.log}>
-            {log.map((l) => (
-              <li key={l.id}>
-                <time dateTime={l.at}>{when(l.at)}</time>
-                {l.who === "system" ? "Setup" : l.who} {l.action === "insert" ? "added to" : l.action === "delete" ? "removed from" : "changed"}{" "}
-                {tableNames[l.table_name] ?? l.table_name}
+            {changes.map((c) => (
+              <li key={c.id}>
+                <time dateTime={c.at}>{when(c.at)}</time>
+                {c.who === "system" || c.who === "setup" ? "Setup" : c.who} {c.text}
               </li>
             ))}
           </ul>

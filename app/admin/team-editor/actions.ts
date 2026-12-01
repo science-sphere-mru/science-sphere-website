@@ -4,7 +4,6 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getViewer, requireOwner } from "@/lib/admin/session";
 import { TEAM_TAG } from "@/lib/teamData";
-import { SUPABASE_URL } from "@/lib/supabase/config";
 import { supabaseForRequest } from "@/lib/supabase/server";
 
 export type CardState = { ok: boolean; message: string };
@@ -94,7 +93,6 @@ export async function savePhotos(form: FormData): Promise<CardState> {
     }
   }
   const supabase = await supabaseForRequest();
-  const { data: before } = await supabase.from("team_members").select("photo_url, card_photo_url").eq("id", id).maybeSingle();
 
   const stamp = Date.now();
   const ext = (f: File) => (f.type === "image/png" ? "png" : "webp");
@@ -115,10 +113,7 @@ export async function savePhotos(form: FormData): Promise<CardState> {
     console.error("team: could not save the photo:", error.code, error.message);
     return { ok: false, message: "The photo was uploaded but couldn't be saved on the card. Try again." };
   }
-  // tidy up: remove the card's previous photos if they were uploaded here
-  const prefix = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`;
-  const old = [before?.photo_url, before?.card_photo_url].filter((u): u is string => !!u && u.startsWith(prefix)).map((u) => u.slice(prefix.length));
-  if (old.length) await supabase.storage.from(BUCKET).remove(old);
+  // the previous photos are kept, so Undo (Dashboard → Change log) can put them back
   refresh(id);
   return { ok: true, message: "New photo saved. The Team page and ID card show it now." };
 }
@@ -182,12 +177,10 @@ export async function setVisible(id: string, visible: boolean) {
   refresh(id);
 }
 
-/** Remove a card for good, with its uploaded photos. */
+/** Remove a card. Its photos are kept, so Undo (Dashboard → Change log) can bring it back whole. */
 export async function removeMember(id: string) {
   await requireOwner();
   const supabase = await supabaseForRequest();
-  const { data: files } = await supabase.storage.from(BUCKET).list(id);
-  if (files?.length) await supabase.storage.from(BUCKET).remove(files.map((f) => `${id}/${f.name}`));
   await supabase.from("team_members").delete().eq("id", id);
   refresh(id);
 }
