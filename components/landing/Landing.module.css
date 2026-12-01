@@ -236,3 +236,61 @@
   }
 
 }
+
+/* the landing card's optional short line and its countdown */
+.cardBlurb {
+  max-width: 46ch;
+  margin: 0 0 clamp(16px, 3vh, 28px);
+  font-size: clamp(16px, 1.6vw, 20px);
+  line-height: 1.4;
+}
+
+.countdown {
+  display: flex;
+  gap: clamp(18px, 3vw, 36px);
+  margin: 0 0 clamp(20px, 4vh, 36px);
+}
+
+.countdown div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.countdown b {
+  font-family: var(--font-display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  font-size: clamp(36px, 6vw, 72px);
+  line-height: 1;
+}
+
+.countdownNow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(18px, 2vw, 26px);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* the same card, standing still, for the dashboard's preview */
+.cardPreview {
+  position: relative;
+  top: auto;
+  left: auto;
+  translate: none;
+  width: 100%;
+  min-height: 0;
+  visibility: visible;
+  padding: clamp(20px, 3vw, 32px);
+}
+.cardPreview h2 {
+  font-size: clamp(28px, 3.4vw, 44px);
+}
+.cardPreview dl {
+  font-size: 16px;
+}
+.cardPreview .countdown b {
+  font-size: 36px;
+}

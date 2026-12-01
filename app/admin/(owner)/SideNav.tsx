@@ -7,7 +7,7 @@ import styles from "../admin.module.css";
 // Sections that aren't built yet are listed but greyed out.
 const sections: { href: string; label: string; ready: boolean }[] = [
   { href: "/admin", label: "Home", ready: true },
-  { href: "/admin/landing-card", label: "Landing card", ready: false },
+  { href: "/admin/landing-card", label: "Landing card", ready: true },
   { href: "/admin/issues", label: "Issues", ready: false },
   { href: "/admin/office-hours", label: "Office hours", ready: false },
   { href: "/admin/people", label: "People", ready: false },

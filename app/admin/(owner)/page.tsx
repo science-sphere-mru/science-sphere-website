@@ -35,7 +35,9 @@ export default async function AdminHome() {
       <div className={styles.grid3}>
         <div className={styles.panel}>
           <p className="label">landing card</p>
-          <h2>Coming next</h2>
+          <h2>
+            <a href="/admin/landing-card">Edit the card →</a>
+          </h2>
           <p className={styles.note}>Events, the pitch meeting and the countdown.</p>
         </div>
         <div className={styles.panel}>

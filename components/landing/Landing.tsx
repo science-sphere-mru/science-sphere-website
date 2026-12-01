@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { runCanvas, seeded } from "@/lib/canvasLoop";
 import { createParticleCard, type ParticleCard } from "@/lib/scenes/particleCard";
 import {
@@ -13,7 +13,8 @@ import {
 import { createOcean } from "@/lib/scenes/ocean";
 import { createSphere } from "@/lib/scenes/sphere";
 import { type Issue, latestIssues } from "@/lib/issues";
-import { meetingDay, meetingMonth, pitchMeeting } from "@/lib/pitchMeeting";
+import { type LandingCard, pickCard } from "@/lib/landingCard";
+import CardContent from "./CardContent";
 import BootLine from "./BootLine";
 import styles from "./Landing.module.css";
 
@@ -109,9 +110,22 @@ function cameraAt(p: number, path: [number, number][]) {
  * long evening sky and its clouds, past painted mountains, and into the sea
  * with the fish, where this month's pitch meeting is.
  */
-export default function Landing({ issues }: { issues: Issue[] }) {
+export default function Landing({ issues, cards, at }: { issues: Issue[]; cards: LandingCard[]; at: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // the time the first card is chosen and counted down from: starts as the
+  // server's (so the page matches), then follows the clock, once a minute
+  const [now, setNow] = useState(at);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      setNow(Date.now());
+      timer = setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
+    };
+    tick();
+    return () => clearTimeout(timer);
+  }, []);
+  const card = pickCard(cards, now);
 
   useEffect(() => {
     const wrap = wrapRef.current!;
@@ -135,6 +149,15 @@ export default function Landing({ issues }: { issues: Issue[] }) {
       ["pitch", createParticleCard()],
     ]);
     let dotsBuiltFor = "";
+    // when a card's words change (the countdown, or the next card's turn), redraw just that card
+    const changed = new Set<string>();
+    const watch = new MutationObserver((records) => {
+      for (const r of records) {
+        const owner = (r.target instanceof HTMLElement ? r.target : r.target.parentElement)?.closest<HTMLElement>("[data-card]");
+        if (owner?.dataset.card) changed.add(owner.dataset.card);
+      }
+    });
+    for (const el of cards.values()) watch.observe(el, { subtree: true, childList: true, characterData: true });
     let fontsReady = false;
     void document.fonts.ready.then(() => (fontsReady = true));
     const buildDots = () => {
@@ -436,7 +459,16 @@ export default function Landing({ issues }: { issues: Issue[] }) {
         const useDots = !f.reduced && fontsReady;
         if (useDots) {
           const sb = stage.getBoundingClientRect();
-          if (dotsBuiltFor !== `${Math.round(sb.width)}x${Math.round(sb.height)}`) buildDots();
+          if (dotsBuiltFor !== `${Math.round(sb.width)}x${Math.round(sb.height)}`) {
+            buildDots();
+            changed.clear();
+          } else if (changed.size) {
+            for (const key of changed) {
+              const el = cards.get(key);
+              if (el) dotCards.get(key)?.build(el, sb, 1, true);
+            }
+            changed.clear();
+          }
         }
         for (const [key, [a, b, c, d]] of Object.entries(cardTimes)) {
           const el = cards.get(key);
@@ -459,6 +491,7 @@ export default function Landing({ issues }: { issues: Issue[] }) {
     );
     return () => {
       stop();
+      watch.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -492,49 +525,9 @@ export default function Landing({ issues }: { issues: Issue[] }) {
         <section
           data-card="pitch"
           className={styles.card}
-          aria-label="This month's pitch meeting"
+          aria-label={card.title}
         >
-          <p className="label" data-dots="dim">
-            specimen {"//"} pitch_meeting {"//"}{" "}
-            {meetingMonth(pitchMeeting.date)}
-          </p>
-          <h2 data-dots="text">This month&apos;s pitch meeting</h2>
-          <dl>
-            <dt className="label" data-dots="dim">day</dt>
-            <dd data-dots="text">{meetingDay(pitchMeeting.date)}</dd>
-            <dt className="label" data-dots="dim">time</dt>
-            <dd data-dots="text">{pitchMeeting.time}</dd>
-            <dt className="label" data-dots="dim">where</dt>
-            <dd data-dots="text">{pitchMeeting.where}</dd>
-          </dl>
-          <div className={styles.cardButtons}>
-            {pitchMeeting.rsvpUrl ? (
-              <a
-                href={pitchMeeting.rsvpUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.cardButton}
-                data-dots="button"
-              >
-                RSVP ↗
-              </a>
-            ) : (
-              <span
-                className={`${styles.cardButton} ${styles.cardButtonOff}`}
-                aria-disabled="true"
-                data-dots="button"
-              >
-                RSVP opens soon
-              </span>
-            )}
-            <Link
-              href="/pitch"
-              className={`${styles.cardButton} ${styles.cardButtonGhost}`}
-              data-dots="button"
-            >
-              Pitch a story →
-            </Link>
-          </div>
+          <CardContent card={card} now={now} />
         </section>
 
         <section

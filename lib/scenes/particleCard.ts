@@ -19,8 +19,12 @@ type Dot = {
 };
 
 export type ParticleCard = {
-  /** read the card's layout and turn it into dots (call again after a resize) */
-  build: (el: HTMLElement, stage: DOMRect, scale?: number) => void;
+  /**
+   * read the card's layout and turn it into dots (call again after a resize).
+   * `formed`: start the new dots already in place, for when only some of the
+   * card's words changed (the countdown) and it shouldn't fly in again.
+   */
+  build: (el: HTMLElement, stage: DOMRect, scale?: number, formed?: boolean) => void;
   /** assemble: 0 = scattered, 1 = formed; disperse: 0 = formed, 1 = blown away */
   step: (dt: number, assemble: number, disperse: number, pointer: { x: number; y: number; inside: boolean }) => void;
   draw: (ctx: CanvasRenderingContext2D) => void;
@@ -151,7 +155,7 @@ export function createParticleCard(colour = "238,242,255"): ParticleCard {
       return dots.length;
     },
 
-    build(el, stage, scale = 1) {
+    build(el, stage, scale = 1, formed = false) {
       dots = [];
       rand = 7;
       const b = el.getBoundingClientRect();
@@ -167,10 +171,10 @@ export function createParticleCard(colour = "238,242,255"): ParticleCard {
         if (kind === "button") sampleOutline(part, stage, 2.5 * scale, false);
         sampleText(part, stage, fine(fontPx), kind === "dim");
       });
-      // start scattered
+      // start scattered (or already in place, when the card is just updating)
       for (const d of dots) {
-        d.x = d.hx + d.ox;
-        d.y = d.hy + d.oy;
+        d.x = formed ? d.hx : d.hx + d.ox;
+        d.y = formed ? d.hy : d.hy + d.oy;
       }
     },
 
