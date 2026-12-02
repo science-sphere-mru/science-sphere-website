@@ -22,7 +22,8 @@ export default function PitchPage() {
           </p>
           <p className={styles.lede2}>Fill in the form below. Where it helps, a guide on the right shows you what we look for.</p>
         </header>
-        <PitchForm />
+        {/* pitches send from the website once Resend is set up; until then Send opens an email */}
+        <PitchForm live={Boolean(process.env.RESEND_API_KEY && process.env.SUPABASE_SECRET_KEY)} turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""} />
       </div>
     </main>
   );

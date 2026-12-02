@@ -358,3 +358,16 @@ a.secondary {
   align-items: center;
   text-decoration: none;
 }
+
+/* the robot trap: off screen, so people never see or reach it */
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.failure {
+  margin-top: 16px;
+}

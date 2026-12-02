@@ -107,3 +107,76 @@ export type Pitch = {
   why: string;
   files: File[];
 };
+
+/** Everything typed into the form (the files travel separately). */
+export type PitchFields = Omit<Pitch, "files">;
+export type PitchErrors = Partial<Record<keyof Pitch, string>>;
+
+/** At most this many files with one pitch. */
+export const MAX_FILES = 5;
+
+/** The longest each answer can be (the database has the same limits). */
+const MAX = { name: 120, email: 200, program: 160, typeOther: 160, subjectOther: 160, angle: 3000, why: 3000 } as const;
+
+/** Checks the answers. The form uses it before sending, and the server again before saving. */
+export function checkPitch(p: PitchFields): PitchErrors {
+  const e: PitchErrors = {};
+  if (!p.name.trim()) e.name = "Tell us your name.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) e.email = "We need an email we can reply to.";
+  if (!p.program.trim()) e.program = "Your degree and program, e.g. BSc, Biology.";
+  if (!years.includes(p.year)) e.year = "Pick your year.";
+  if (!storyTypes.some((t) => t.id === p.type)) e.type = "Pick the kind of story closest to yours.";
+  if (p.type === "idea" && !p.typeOther.trim()) e.typeOther = "Tell us what kind of idea it is.";
+  if (!subjects.some((s) => s.id === p.subject)) e.subject = "Pick a subject area.";
+  if (p.subject === "other" && !p.subjectOther.trim()) e.subjectOther = "Tell us the subject.";
+  if (p.formats.length === 0 || !p.formats.every((f) => (formats as readonly string[]).includes(f))) e.formats = "Pick at least one format.";
+  if (p.angle.trim().length < 20) e.angle = "Give us your pitch in a sentence or two.";
+  if (p.why.trim().length < 20) e.why = "A sentence or two on why it fits Science Sphere.";
+  for (const k of Object.keys(MAX) as (keyof typeof MAX)[]) {
+    if (!e[k] && p[k].trim().length > MAX[k]) e[k] = `That's a bit long. Keep it under ${MAX[k]} characters.`;
+  }
+  return e;
+}
+
+/** The kind of story and subject as words, e.g. "Feature Article", "Biology", and the editor for that subject. */
+export function pitchLabels(p: PitchFields) {
+  const type = storyTypes.find((t) => t.id === p.type)?.name ?? p.type;
+  const subject = subjects.find((s) => s.id === p.subject);
+  return {
+    type: p.type === "idea" ? `${type}: ${p.typeOther.trim()}` : type,
+    subject: p.subject === "other" ? p.subjectOther.trim() : (subject?.label ?? p.subject),
+    editor: subject ? editors[subject.editor] : undefined,
+  };
+}
+
+// Files a pitch can include: documents, images, sound and video.
+const FILE_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  odt: "application/vnd.oasis.opendocument.text",
+  rtf: "application/rtf",
+  txt: "text/plain",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  heic: "image/heic",
+  heif: "image/heif",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  wav: "audio/wav",
+  aac: "audio/aac",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+};
+const ALLOWED = new Set([...Object.values(FILE_TYPES), "audio/x-m4a", "audio/x-wav", "text/rtf"]);
+
+/** The file's type if it's one a pitch can include, otherwise "". */
+export function pitchFileType(name: string, type: string) {
+  if (ALLOWED.has(type)) return type;
+  return FILE_TYPES[name.split(".").pop()?.toLowerCase() ?? ""] ?? "";
+}

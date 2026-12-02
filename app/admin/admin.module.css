@@ -340,3 +340,15 @@
 @media (max-width: 960px) {
   .boxEditor { grid-template-columns: 1fr; }
 }
+
+/* ---------- pitches ---------- */
+.pitchList { display: flex; flex-direction: column; gap: 16px; }
+.pitchList article { scroll-margin-top: 80px; }
+.pitchList h2 { margin: 6px 0 10px; }
+.pitchFacts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0 0 16px; font-size: 15px; }
+.pitchFacts dt { color: var(--soft); }
+.pitchFacts dd { margin: 0; }
+.pitchText { margin: 4px 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pitchFiles { margin: 4px 0 14px; padding-left: 20px; overflow-wrap: anywhere; }
+.pitchButtons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.pitchButtons a.button { display: inline-flex; align-items: center; text-decoration: none; }

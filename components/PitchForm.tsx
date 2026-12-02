@@ -4,14 +4,20 @@ import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   MAIN_EMAIL,
+  MAX_FILES,
   MAX_FILE_MB,
   type Pitch,
+  type PitchErrors,
+  checkPitch,
   formats,
+  pitchFileType,
   storyTypes,
   subjects,
   years,
 } from "@/lib/pitch";
 import { pitchMailto, pitchText } from "@/lib/pitchMailto";
+import { submitPitch } from "@/lib/sendPitch";
+import Turnstile, { type TurnstileHandle } from "./Turnstile";
 import styles from "./PitchForm.module.css";
 
 const empty: Pitch = {
@@ -29,21 +35,18 @@ const empty: Pitch = {
   files: [],
 };
 
-type Errors = Partial<Record<keyof Pitch, string>>;
+type Errors = PitchErrors;
 
-function check(p: Pitch): Errors {
-  const e: Errors = {};
-  if (!p.name.trim()) e.name = "Tell us your name.";
-  if (!/^\S+@\S+\.\S+$/.test(p.email.trim())) e.email = "We need an email we can reply to.";
-  if (!p.program.trim()) e.program = "Your degree and program, e.g. BSc, Biology.";
-  if (!p.year) e.year = "Pick your year.";
-  if (!p.type) e.type = "Pick the kind of story closest to yours.";
-  if (p.type === "idea" && !p.typeOther.trim()) e.typeOther = "Tell us what kind of idea it is.";
-  if (!p.subject) e.subject = "Pick a subject area.";
-  if (p.subject === "other" && !p.subjectOther.trim()) e.subjectOther = "Tell us the subject.";
-  if (p.formats.length === 0) e.formats = "Pick at least one format.";
-  if (p.angle.trim().length < 20) e.angle = "Give us your pitch in a sentence or two.";
-  if (p.why.trim().length < 20) e.why = "A sentence or two on why it fits Science Sphere.";
+function check(p: Pitch, live: boolean): Errors {
+  const { files, ...fields } = p;
+  const e = checkPitch(fields);
+  if (live) {
+    const big = files.find((f) => f.size > MAX_FILE_MB * 1024 * 1024);
+    const odd = files.find((f) => !pitchFileType(f.name, f.type));
+    if (files.length > MAX_FILES) e.files = `Please add at most ${MAX_FILES} files.`;
+    else if (big) e.files = `${big.name} is over ${MAX_FILE_MB}MB. You can put a link to it in your pitch instead.`;
+    else if (odd) e.files = `${odd.name} isn't a kind of file we can take. Use a PDF, Word document, image, sound or video, or put a link to it in your pitch.`;
+  }
   return e;
 }
 
@@ -68,9 +71,20 @@ function Row({ n, title, note, children }: { n: string; title: string; note?: Re
   );
 }
 
-export default function PitchForm() {
+/**
+ * `live`: pitches send from the website (once Resend is set up). Until then,
+ * Send opens the person's own email app with the pitch filled in.
+ */
+export default function PitchForm({ live = false, turnstileSiteKey = "" }: { live?: boolean; turnstileSiteKey?: string }) {
   const [p, setP] = useState<Pitch>(empty);
   const [errors, setErrors] = useState<Errors>({});
+  /** sent from the website */
+  const [sent, setSent] = useState(false);
+  /** 0 to 1 while sending */
+  const [sending, setSending] = useState<number | null>(null);
+  const [failure, setFailure] = useState("");
+  const [website, setWebsite] = useState("");
+  const robotCheck = useRef<TurnstileHandle>(null);
   /** the email app was opened with the pitch in it */
   const [emailed, setEmailed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -78,8 +92,8 @@ export default function PitchForm() {
 
   // bring the "your email is ready" message into view (not just the top of the page)
   useEffect(() => {
-    if (emailed) doneRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [emailed]);
+    if (emailed || sent) doneRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [emailed, sent]);
 
   const set = <K extends keyof Pitch>(key: K, value: Pitch[K]) => {
     setP((old) => ({ ...old, [key]: value }));
@@ -90,13 +104,32 @@ export default function PitchForm() {
   const subject = subjects.find((s) => s.id === p.subject);
   const bigFiles = p.files.filter((f) => f.size > MAX_FILE_MB * 1024 * 1024);
 
+  const send = async () => {
+    if (sending !== null) return;
+    setFailure("");
+    setSending(0);
+    const res = await submitPitch(p, robotCheck.current?.token() ?? "", website, setSending);
+    setSending(null);
+    if (res.ok) {
+      setSent(true);
+      return;
+    }
+    robotCheck.current?.reset(); // each robot check works once
+    if ("fields" in res && res.fields) setErrors(res.fields);
+    setFailure(res.error);
+  };
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const found = check(p);
+    const found = check(p, live);
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) {
       document.getElementById(`f-${first}`)?.focus();
+      return;
+    }
+    if (live) {
+      send();
       return;
     }
     // open the email straight away, still inside the tap, or Safari on iPhone won't open it
@@ -112,6 +145,38 @@ export default function PitchForm() {
       </p>
     ) : null;
   const describedBy = (k: keyof Pitch) => (errors[k] ? `e-${k}` : undefined);
+
+  if (sent) {
+    return (
+      <div className={styles.sent} role="status" ref={doneRef}>
+        <p className="label">transmission received {"//"} {new Date().toLocaleDateString("en-CA")}</p>
+        <h2>Thank you, {p.name.trim().split(/\s+/)[0]}!</h2>
+        <p>
+          Your pitch is with the editors. We usually reply within a week, at <strong>{p.email.trim()}</strong>. A copy is on its
+          way to your inbox too.
+        </p>
+        <div className={styles.specimen}>
+          <p className="label">specimen {"//"} {p.type === "idea" ? p.typeOther : type?.name}</p>
+          <p className={styles.specimenTitle}>{p.angle.slice(0, 120)}</p>
+          <p className="label">
+            subject: {p.subject === "other" ? p.subjectOther : subject?.label} &nbsp; format: {p.formats.join(", ").toLowerCase()}
+          </p>
+          {p.files.length > 0 && <p className="label">files: {p.files.map((f) => f.name).join(", ")}</p>}
+        </div>
+        <button
+          type="button"
+          className={styles.secondary}
+          onClick={() => {
+            setP(empty);
+            setSent(false);
+            setFailure("");
+          }}
+        >
+          Pitch another story
+        </button>
+      </div>
+    );
+  }
 
   if (emailed) {
     return (
@@ -332,7 +397,7 @@ export default function PitchForm() {
         note={
           <p>
             If you have something to show, add it: a draft, sketch, photo or recording. If your work lives somewhere else,
-            a document with a link in it is fine. Keep each file under {MAX_FILE_MB}MB.
+            a document with a link in it is fine. Up to {MAX_FILES} files, each under {MAX_FILE_MB}MB.
           </p>
         }
       >
@@ -351,7 +416,7 @@ export default function PitchForm() {
           </ul>
         )}
         {err("files")}
-        {bigFiles.length > 0 && (
+        {!live && bigFiles.length > 0 && (
           <p className={styles.warning}>
             {bigFiles.map((f) => f.name).join(", ")} {bigFiles.length > 1 ? "are" : "is"} over {MAX_FILE_MB}MB. It may not send;
             you can share a link instead in the angle box.
@@ -359,12 +424,33 @@ export default function PitchForm() {
         )}
       </Row>
 
+      {/* a box people never see: only robots fill it in */}
+      <label className={styles.trap} aria-hidden="true">
+        Website
+        <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+      </label>
+
+      {live && turnstileSiteKey && <Turnstile siteKey={turnstileSiteKey} ref={robotCheck} />}
       <div className={styles.sendRow}>
-        <button type="submit" className={styles.primary}>
-          Send my pitch →
+        <button type="submit" className={styles.primary} disabled={sending !== null}>
+          {sending === null ? "Send my pitch →" : `Sending… ${Math.round(sending * 100)}%`}
         </button>
-        <p className="label">opens your email app</p>
+        {!live && <p className="label">opens your email app</p>}
+        {sending !== null && <p className="label">{p.files.length && sending < 1 ? "uploading your files" : "sending"}</p>}
       </div>
+      {failure && (
+        <p className={`${styles.warning} ${styles.failure}`} role="alert">
+          {failure.includes(MAIN_EMAIL) ? (
+            <>
+              {failure.slice(0, failure.indexOf(MAIN_EMAIL))}
+              <a href={`mailto:${MAIN_EMAIL}`}>{MAIN_EMAIL}</a>
+              {failure.slice(failure.indexOf(MAIN_EMAIL) + MAIN_EMAIL.length)}
+            </>
+          ) : (
+            failure
+          )}
+        </p>
+      )}
     </form>
   );
 }
