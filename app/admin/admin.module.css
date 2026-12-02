@@ -352,3 +352,6 @@
 .pitchFiles { margin: 4px 0 14px; padding-left: 20px; overflow-wrap: anywhere; }
 .pitchButtons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .pitchButtons a.button { display: inline-flex; align-items: center; text-decoration: none; }
+.pitchTools { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 12px; margin-bottom: 8px; }
+.pitchTools .field { margin: 0; }
+@media (max-width: 600px) { .pitchTools { grid-template-columns: minmax(0, 1fr); } }

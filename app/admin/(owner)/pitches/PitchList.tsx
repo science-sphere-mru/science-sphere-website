@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useDeferredValue, useMemo, useState, useTransition } from "react";
 import { type PitchState, removePitch } from "./actions";
 import styles from "../../admin.module.css";
 
@@ -21,11 +21,39 @@ export type ShownPitch = {
   emailed: boolean;
 };
 
+type Order = "newest" | "oldest" | "name" | "pitch";
+const orders: { id: Order; label: string }[] = [
+  { id: "newest", label: "Newest first" },
+  { id: "oldest", label: "Oldest first" },
+  { id: "name", label: "Name, A to Z" },
+  { id: "pitch", label: "Pitch, A to Z" },
+];
+const byText = (a: string, b: string) => a.trim().localeCompare(b.trim(), "en", { sensitivity: "base", numeric: true });
+/** lower case, without accents, so "José" is found by "jose" */
+const plain = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 const mb = (bytes: number) => (bytes < 100 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))}KB` : `${(bytes / 1024 / 1024).toFixed(1)}MB`);
 
 export default function PitchList({ pitches }: { pitches: ShownPitch[] }) {
   const [result, setResult] = useState<PitchState | null>(null);
   const [busy, start] = useTransition();
+  const [query, setQuery] = useState("");
+  const [order, setOrder] = useState<Order>("newest");
+  const q = useDeferredValue(query);
+
+  // the list arrives newest first
+  const shown = useMemo(() => {
+    const words = plain(q).split(/\s+/).filter(Boolean);
+    const list = pitches.filter((p) => {
+      if (!words.length) return true;
+      const all = plain([p.name, p.email, p.program, p.year, p.type, p.subject, p.editor, p.formats, p.angle, p.why, ...p.files.map((f) => f.name)].join(" "));
+      return words.every((w) => all.includes(w));
+    });
+    if (order === "oldest") list.reverse();
+    if (order === "name") list.sort((a, b) => byText(a.name, b.name));
+    if (order === "pitch") list.sort((a, b) => byText(a.angle, b.angle));
+    return list;
+  }, [pitches, q, order]);
 
   if (!pitches.length)
     return (
@@ -41,8 +69,32 @@ export default function PitchList({ pitches }: { pitches: ShownPitch[] }) {
           {result.message}
         </p>
       )}
+      <div className={styles.pitchTools}>
+        <label className={styles.field}>
+          Search
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, subject, words in the pitch…" />
+        </label>
+        <label className={styles.field}>
+          Sort
+          <select value={order} onChange={(e) => setOrder(e.target.value as Order)}>
+            {orders.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className={styles.note} role="status" style={{ margin: "0 0 12px" }}>
+        {q.trim() ? `${shown.length} of ${pitches.length} pitches match` : `${pitches.length} ${pitches.length === 1 ? "pitch" : "pitches"}`}
+      </p>
+      {!shown.length && (
+        <div className={styles.panel}>
+          <p className={styles.note}>No pitches match that search.</p>
+        </div>
+      )}
       <div className={styles.pitchList}>
-        {pitches.map((p) => (
+        {shown.map((p) => (
           <article key={p.id} id={`p-${p.id}`} className={styles.panel}>
             <p className="label">
               {p.when} {"//"} {p.type}

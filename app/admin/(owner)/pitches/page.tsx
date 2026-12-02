@@ -17,7 +17,7 @@ export default async function PitchesPage() {
     .from("pitches")
     .select("id, created_at, name, email, program, year, story_type, story_type_other, subject, subject_other, formats, angle, why, files, emailed")
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(1000);
   if (error) console.error("pitches: couldn't load:", error.code, error.message);
 
   const pitches: ShownPitch[] = [];
