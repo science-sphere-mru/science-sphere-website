@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { OUTSIDE_CANADA, recordVisit, trapFor } from "@/lib/server/traps";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabaseReady } from "@/lib/supabase/config";
 
 /**
@@ -8,8 +9,12 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabaseReady } from "@/lib/sup
  */
 const COUNTRIES = (process.env.ADMIN_COUNTRIES || "CA").toUpperCase().split(/[\s,]+/).filter(Boolean);
 
+/** The site's ordinary "page not found" (Lost in the ether). */
+const notFound = (request: NextRequest) => NextResponse.rewrite(new URL("/not-a-page", request.url), { status: 404 });
+
 /**
- * Runs only on /admin. First, anyone outside Canada gets the site's ordinary
+ * Runs only on /admin and the trap pages (lib/server/traps.ts). A trap visit
+ * is recorded and gets "page not found". On /admin, first, anyone outside Canada gets the site's ordinary
  * "page not found", so the dashboard looks like it isn't there at all. Then it keeps a signed-in owner's session fresh (sign-ins are
  * short-lived and get renewed here). It does not decide who may see what:
  * every dashboard page and action checks that itself.
@@ -18,9 +23,19 @@ export async function proxy(request: NextRequest) {
   // Vercel says which country each visitor is in. On your own computer there's no such
   // information, so it's let through there (and only there).
   const country = request.headers.get("x-vercel-ip-country")?.toUpperCase() ?? (process.env.VERCEL ? "unknown" : "local");
+  const ip = request.headers.get("x-real-ip") ?? "";
+
+  const trap = trapFor(request.nextUrl.pathname);
+  if (trap) {
+    console.warn(`trap: a visit to ${trap} from ${country}`);
+    await recordVisit(trap, country, ip);
+    return notFound(request);
+  }
+
   if (country !== "local" && !COUNTRIES.includes(country)) {
     console.warn(`admin: turned away a visit from outside Canada (${country}) to ${request.nextUrl.pathname}`);
-    return NextResponse.rewrite(new URL("/not-a-page", request.url), { status: 404 });
+    await recordVisit(OUTSIDE_CANADA, country, ip);
+    return notFound(request);
   }
 
   let response = NextResponse.next({ request });
@@ -41,4 +56,18 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/admin/:path*"] };
+export const config = {
+  matcher: [
+    "/admin/:path*",
+    // the trap pages: keep in step with TRAPS in lib/server/traps.ts
+    "/wp-admin/:path*",
+    "/wp-login.php",
+    "/.env/:path*",
+    "/.git/:path*",
+    "/phpmyadmin/:path*",
+    "/xmlrpc.php",
+    "/administrator/:path*",
+    "/admin.php",
+    "/config.php",
+  ],
+};
