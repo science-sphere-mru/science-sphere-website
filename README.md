@@ -36,7 +36,7 @@ When there are new changes: stop it with <kbd>Ctrl</kbd> + <kbd>C</kbd>, then `g
 - `lib/pitch.ts` story types, subjects and which editor gets them, formats. For now, Send opens the person's email app with the pitch filled in, addressed to the magazine inbox (`lib/pitchMailto.ts`)
 - `lib/cpu.ts` the CPU cursor's traces
 - `lib/officeHours.ts` how office hours work (open now, the timetable, the pause); the hours themselves are set in the dashboard
-- `/admin` the dashboard (sign in with an emailed code); `supabase/migrations/` the database setup, run in order in Supabase's SQL Editor
+- `/admin` the dashboard (sign in with an emailed code; opens only from Canada, see `proxy.ts` and `ADMIN_COUNTRIES`); `supabase/migrations/` the database setup, run in order in Supabase's SQL Editor
 - `app/api/keep-alive` + `vercel.json`: a daily check-in so Supabase never pauses the database for being idle
 - Pitches: `app/pitch/actions.ts` sends them (saved in Supabase, emailed through Resend to the magazine inbox only, plus a thank-you). They send from the website once `RESEND_API_KEY` is set in Vercel (and the site redeployed); until then Send opens an email. The robot check uses `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (Cloudflare Turnstile), skipped while those are empty
 - `public/brand/` the logo, `public/graphics/crow/` the mascot frames
