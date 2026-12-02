@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
-import { issues } from "@/lib/issues";
+import { getIssues } from "@/lib/issuesData";
 import { SITE_URL, publicPaths } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const issues = await getIssues();
   const pages = publicPaths.map((path) => ({
     url: `${SITE_URL}${path === "/" ? "" : path}`,
     changeFrequency: "monthly" as const,

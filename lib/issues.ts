@@ -1,6 +1,7 @@
-// All the magazine's issues live here for now.
-// Later this moves into Supabase so editors can add issues from the dashboard,
-// but the shape of each issue stays the same.
+// The magazine's issues. Owners add and edit them in the dashboard (/admin/issues);
+// they're kept in Supabase (table issues). The three below are the built-in copies
+// of Issues 1 to 3: the dashboard can bring them in, and the site falls back to
+// them if Supabase can't be reached.
 
 import { issue1Hotspots, issue2Hotspots, issue3Hotspots } from "./issueLinks";
 
@@ -62,8 +63,8 @@ export type Issue = {
   id: string;
   number: number;
   season: string;
-  /** The issue's own colour, matching its cover. */
-  colour: IssueColour;
+  /** The issue's own colour, matching its cover: a name above (built-in issues) or a colour like "#8e5a9b". */
+  colour: IssueColour | string;
   /** Its folder tab on the Issues page: a darker version of the cover's colour. */
   tab: string;
   /** Path to the cover image in /public, or undefined if we don't have it yet. */
@@ -75,6 +76,8 @@ export type Issue = {
   pageCount: number;
   /** Links, page jumps, videos and soundbites on the pages. */
   hotspots?: Hotspot[];
+  /** The page images' addresses, in order (issues from the dashboard); built-in issues work them out from pageCount. */
+  pages?: string[];
 };
 
 export const issues: Issue[] = [
@@ -210,6 +213,7 @@ export function getIssue(id: string): Issue | undefined {
 
 /** Web addresses of every page image, in order: /issues/3/page-01.webp ... */
 export function pageImages(issue: Issue): string[] {
+  if (issue.pages) return issue.pages;
   return Array.from(
     { length: issue.pageCount },
     (_, i) => `/issues/${issue.id}/page-${String(i + 1).padStart(2, "0")}.webp`,

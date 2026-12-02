@@ -14,8 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // the honeypot-setup skill for Claude Code (instructions and helper scripts, not part of the site)
     ".claude/**",
-    // the photo tool's engine, copied from node_modules (scripts/copy-mediapipe.mjs)
+    // browser tools copied from node_modules (scripts/copy-vendor.mjs)
     "public/mediapipe/**",
+    "public/pdfjs/**",
   ]),
 ]);
 

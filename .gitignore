@@ -40,5 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# the photo tool's engine, copied from node_modules by scripts/copy-mediapipe.mjs
+# browser tools copied from node_modules by scripts/copy-vendor.mjs
 /public/mediapipe
+/public/pdfjs

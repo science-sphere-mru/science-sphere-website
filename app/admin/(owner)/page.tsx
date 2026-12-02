@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { type LogRow, groupChanges } from "@/lib/admin/changes";
 import { requireOwner } from "@/lib/admin/session";
@@ -31,26 +32,28 @@ export default async function AdminHome() {
         <div className={styles.panel}>
           <p className="label">landing card</p>
           <h2>
-            <a href="/admin/landing-card">Edit the card →</a>
+            <Link href="/admin/landing-card">Edit the card →</Link>
           </h2>
           <p className={styles.note}>Events, the pitch meeting and the countdown.</p>
         </div>
         <div className={styles.panel}>
           <p className="label">issues</p>
-          <h2>Soon</h2>
+          <h2>
+            <Link href="/admin/issues">Issues →</Link>
+          </h2>
           <p className={styles.note}>Upload a PDF, add links, videos and sound.</p>
         </div>
         <div className={styles.panel}>
           <p className="label">office hours</p>
           <h2>
-            <a href="/admin/office-hours">{hours ?? 0} times a week →</a>
+            <Link href="/admin/office-hours">{hours ?? 0} times a week →</Link>
           </h2>
           <p className={styles.note}>Room {room?.room ?? "B231B"}</p>
         </div>
       </div>
       <div className={styles.panel} style={{ marginTop: 20 }}>
         <p className="label">
-          recent changes {"//"} <a href="/admin/changes">see all, and undo →</a>
+          recent changes {"//"} <Link href="/admin/changes">see all, and undo →</Link>
         </p>
         {changes.length > 0 ? (
           <ul className={styles.log}>

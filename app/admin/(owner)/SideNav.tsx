@@ -9,7 +9,7 @@ const sections: { href: string; label: string; ready: boolean }[] = [
   { href: "/admin", label: "Home", ready: true },
   { href: "/admin/landing-card", label: "Landing card", ready: true },
   { href: "/admin/team", label: "Team", ready: true },
-  { href: "/admin/issues", label: "Issues", ready: false },
+  { href: "/admin/issues", label: "Issues", ready: true },
   { href: "/admin/office-hours", label: "Office hours", ready: true },
   { href: "/admin/people", label: "People", ready: true },
   { href: "/admin/changes", label: "Change log", ready: true },

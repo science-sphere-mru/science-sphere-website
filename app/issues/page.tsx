@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/site";
 import IssueArchive from "@/components/IssueArchive";
-import { issues } from "@/lib/issues";
+import { getIssues } from "@/lib/issuesData";
 
 export const metadata: Metadata = pageMeta({
   title: "Issues",
@@ -9,7 +9,8 @@ export const metadata: Metadata = pageMeta({
   path: "/issues",
 });
 
-export default function IssuesPage() {
+export default async function IssuesPage() {
+  const issues = await getIssues();
   return (
     <main>
       <IssueArchive issues={issues} />

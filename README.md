@@ -26,6 +26,7 @@ When there are new changes: stop it with <kbd>Ctrl</kbd> + <kbd>C</kbd>, then `g
 ## Where things are
 
 - `components/landing/` the landing page; `lib/scenes/` its drawings (night sky and mountains, sphere, ocean, particle cards)
+- Issues are added and edited in the dashboard (Issues): PDF or page images in, links and QR codes picked up, boxes drawn for links, page jumps, videos and sound; `lib/issues.ts` holds the built-in Issues 1 to 3 (brought in from the dashboard; also the fallback)
 - `/issues` is the archive: files fan out as you scroll, hover pulls one out, click opens it in the reader below (with zoom and full screen)
 - `/issues/3` still opens Issue 3 on its own page, e.g. for links like `/issues/3?page=16`
 - `lib/themes.ts` the top bar's colours on each page

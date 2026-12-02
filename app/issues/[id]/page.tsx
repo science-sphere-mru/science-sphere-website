@@ -2,18 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Flipbook from "@/components/Flipbook";
-import { getIssue, issues, pageImages } from "@/lib/issues";
+import { pageImages } from "@/lib/issues";
+import { getIssueById, getIssues } from "@/lib/issuesData";
 import { pageMeta } from "@/lib/site";
 import styles from "./reader.module.css";
 
 // Build a page for every issue ahead of time.
-export function generateStaticParams() {
-  return issues.map((issue) => ({ id: issue.id }));
+export async function generateStaticParams() {
+  return (await getIssues()).map((issue) => ({ id: issue.id }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/issues/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const issue = getIssue(id);
+  const issue = await getIssueById(id);
   if (!issue) return { title: "Issue not found" };
   return pageMeta({
     title: `Issue #${issue.number} · ${issue.season}`,
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/issues/[id]">): P
 
 export default async function IssueReaderPage({ params }: PageProps<"/issues/[id]">) {
   const { id } = await params;
-  const issue = getIssue(id);
+  const issue = await getIssueById(id);
   if (!issue) notFound();
 
   const pages = pageImages(issue);
