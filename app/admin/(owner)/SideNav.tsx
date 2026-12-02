@@ -33,7 +33,9 @@ export default function SideNav() {
         ),
       )}
       <span className={styles.grow} />
-      <span className={styles.soon}>Help</span>
+      <Link href="/admin/help" aria-current={pathname === "/admin/help" ? "page" : undefined}>
+        Help
+      </Link>
       <a href="/" target="_blank" rel="noopener">
         View site ↗
       </a>
